@@ -25,5 +25,11 @@
     "premid": "file:premid",
     "typescript": "^5.9.3",
     "vitest": "^4.0.6"
+  },
+  "overrides": {
+    "tinypool@2.1.0": "^2.1.2",
+    "eslint-plugin-json-schema-validator": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
