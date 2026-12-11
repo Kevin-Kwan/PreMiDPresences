@@ -8,7 +8,7 @@ import { context } from '@actions/github'
 import gitDiffParser from 'gitdiff-parser'
 import { globby } from 'globby'
 import isCI from 'is-ci'
-import multimatch from 'multimatch'
+import { minimatch } from 'minimatch'
 import { exit, info } from './log.js'
 
 export interface ActivityMetadataAndFolder {
@@ -26,7 +26,7 @@ export async function getActivities(): Promise<ActivityMetadataAndFolder[]> {
     ).map(async (file): Promise<ActivityMetadataAndFolder> => ({
       metadata: JSON.parse(await readFile(file, 'utf-8')),
       folder: dirname(file),
-      versionized: multimatch(dirname(file), '**/websites/*/*/v*').length > 0,
+      versionized: minimatch(dirname(file), '**/websites/*/*/v*'),
     })),
   )).sort(({ metadata: a }, { metadata: b }) => {
     if (a.service !== b.service)
@@ -85,7 +85,7 @@ export async function getChangedActivities(): Promise<{
       //* Get the folder of the deleted file
       .map(file => dirname(file.path))
       //* Make sure the file is in the websites folder
-      .filter(folder => multimatch(folder, ['**/websites/*/*/v*', '**/websites/*/*']).length > 0)
+      .filter(folder => minimatch(folder, '**/websites/*/*/v*') || minimatch(folder, '**/websites/*/*'))
       //* Make sure the folder is not in the activityPaths set
       .filter(folder => !Array.from(activityPaths).some(activityPath => activityPath.startsWith(folder))),
   )
@@ -97,12 +97,12 @@ export async function getChangedActivities(): Promise<{
           .map(async (folder): Promise<ActivityMetadataAndFolder> => ({
             metadata: JSON.parse(await readFile(resolve(folder, 'metadata.json'), 'utf-8')),
             folder,
-            versionized: multimatch(folder, '**/websites/*/*/v*').length > 0,
+            versionized: minimatch(folder, '**/websites/*/*/v*'),
           })),
       )
     ),
     deleted: Array.from(deletedFolders).map((folder) => {
-      const versionized = multimatch(folder, '**/websites/*/*/v*').length > 0
+      const versionized = minimatch(folder, '**/websites/*/*/v*')
       const [, service, apiVersion] = /websites\/[^/]+\/([^/]+)(?:\/v(\d+))?$/.exec(folder) || []
       return {
         metadata: {
